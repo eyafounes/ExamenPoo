@@ -1,0 +1,6 @@
+# Promotions de la semaine : une règle par ligne
+# Formats : POURCENT <taux> | FIXE <montant> | CATEGORIE <categorie> <taux> | QUANTITE <seuil> <taux>
+#           SI_TOTAL <minimum> <promo> | SI_CATEGORIE <categorie> <promo>
+CATEGORIE LIVRE 20
+QUANTITE 5 10
+SI_TOTAL 1000 FIXE 100
