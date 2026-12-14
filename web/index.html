@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulateur de caisse</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="enseigne">
+    <div class="enseigne-contenu">
+      <h1>Simulateur de caisse</h1>
+      <p class="enseigne-texte">Ajoutez des articles au panier, puis imprimez le ticket : les promos de la semaine et la TVA sont appliquées automatiquement.</p>
+    </div>
+  </header>
+
+  <main class="magasin">
+
+    <section class="rayons" aria-labelledby="titre-promos">
+      <h2 id="titre-promos">Promos de la semaine</h2>
+      <p class="aide">Lues dans promotions.txt par la fabrique de règles.</p>
+      <ul class="etiquettes" id="promos"></ul>
+
+      <h2 class="titre-rayons">Rayons</h2>
+      <div id="rayons">
+        <p class="aide">Chargement du catalogue…</p>
+      </div>
+    </section>
+
+    <section class="caisse" aria-labelledby="titre-caisse">
+      <h2 id="titre-caisse">Caisse</h2>
+      <div class="comptoir">
+        <p class="resume" id="resume">Panier vide</p>
+        <button type="button" class="bouton-imprimer" id="imprimer" disabled>Imprimer le ticket</button>
+      </div>
+
+      <div class="imprimante" aria-hidden="true">
+        <span class="voyant"></span>
+        <span class="fente"></span>
+      </div>
+
+      <div class="sortie" aria-live="polite">
+        <p class="attente" id="attente">Le ticket sortira ici.</p>
+        <article class="ticket" id="ticket" hidden></article>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

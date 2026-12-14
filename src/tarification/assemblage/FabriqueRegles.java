@@ -65,8 +65,10 @@ public class FabriqueRegles {
         String[] arguments = Arrays.copyOfRange(mots, 1, mots.length);
         try {
             return createur.apply(arguments);
-        } catch (ArrayIndexOutOfBoundsException | IllegalArgumentException e) {
-            throw new IllegalArgumentException("Règle mal écrite : \"" + ligne.trim() + "\"", e);
+        } catch (ArrayIndexOutOfBoundsException e) {
+            throw new IllegalArgumentException("Règle mal écrite : \"" + ligne.trim() + "\" (il manque une valeur)", e);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Règle mal écrite : \"" + ligne.trim() + "\" (" + e.getMessage() + ")", e);
         }
     }
 

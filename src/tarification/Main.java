@@ -17,7 +17,8 @@ import tarification.service.AffichageTicket;
 import tarification.service.MoteurTarification;
 
 /**
- * Assemblage : le seul endroit qui crée les objets concrets (new).
+ * Assemblage : avec le Builder et la Fabrique, le seul endroit qui crée des règles concrètes (new).
+ * Le moteur, lui, ne fait jamais new d'une règle (DIP).
  * 1. lit les promos du fichier (Factory)
  * 2. construit la politique (Builder + Composite)
  * 3. la donne au moteur (DIP)
@@ -25,10 +26,19 @@ import tarification.service.MoteurTarification;
  */
 public class Main {
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         // 1. Les promos de la semaine, lues dans le fichier (Factory)
-        List<String> lignes = Files.readAllLines(Path.of("promotions.txt"));
-        List<RegleTarif> promotions = new FabriqueRegles().creerToutes(lignes);
+        List<RegleTarif> promotions;
+        try {
+            List<String> lignes = Files.readAllLines(Path.of("promotions.txt"));
+            promotions = new FabriqueRegles().creerToutes(lignes);
+        } catch (IOException e) {
+            System.out.println("Fichier promotions.txt introuvable : lancez le programme depuis le dossier du projet.");
+            return;
+        } catch (IllegalArgumentException e) {
+            System.out.println("Erreur dans promotions.txt : " + e.getMessage());
+            return;
+        }
 
         // 2. La politique complète (Builder)
         RegleTarif politique = new PolitiqueTarifBuilder()
@@ -43,9 +53,9 @@ public class Main {
         MoteurTarification moteur = new MoteurTarification(politique);
 
         // 4. Deux paniers
-        Produit livre = new Produit("L01", "Clean Code", Categorie.LIVRE, 85);
-        Produit cafe = new Produit("A01", "Café 250 g", Categorie.ALIMENTAIRE, 12.5);
-        Produit laptop = new Produit("E01", "Laptop 15 pouces", Categorie.ELECTRONIQUE, 2890);
+        Produit livre = new Produit("L01", "Les Misérables - Victor Hugo", Categorie.LIVRE, 85);
+        Produit cafe = new Produit("A01", "Café arabica moulu 250 g", Categorie.ALIMENTAIRE, 12.5);
+        Produit laptop = new Produit("E01", "Ordinateur portable 15,6 pouces", Categorie.ELECTRONIQUE, 2890);
 
         Panier petitPanier = new Panier();
         petitPanier.ajouter(livre, 1);
