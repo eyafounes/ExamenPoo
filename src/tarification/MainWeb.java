@@ -43,7 +43,7 @@ public class MainWeb {
 
         // 2. La politique complète (Builder), identique à Main
         RegleTarif politique = new PolitiqueTarifBuilder()
-                .taxe("TVA", 19)
+                .taxe("TVA", 19)                    // appelée en premier exprès : le Builder la remet à la fin
                 .remises(promotions)
                 .meilleureOffreParmi(List.of(       // offre de bienvenue : -5 % OU -10 DT, la meilleure
                         new RemiseGlobale(5),

@@ -34,28 +34,30 @@ public class FabriqueRegles {
     private final Map<String, Function<String[], RegleTarif>> createurs = new HashMap<>();
 
     public FabriqueRegles() {
-        enregistrer("POURCENT", mots -> new RemiseGlobale(Double.parseDouble(mots[0])));
-        enregistrer("FIXE", mots -> new RemiseFixe(Double.parseDouble(mots[0])));
+        enregistrer("POURCENT", mots -> new RemiseGlobale(lireNombre(mots[0])));
+        enregistrer("FIXE", mots -> new RemiseFixe(lireNombre(mots[0])));
         enregistrer("CATEGORIE", mots -> new RemiseCategorie(
-                Categorie.valueOf(mots[0].toUpperCase()), Double.parseDouble(mots[1])));
+                lireCategorie(mots[0]), lireNombre(mots[1])));
         enregistrer("QUANTITE", mots -> new RemiseQuantite(
-                Integer.parseInt(mots[0]), Double.parseDouble(mots[1])));
+                lireEntier(mots[0]), lireNombre(mots[1])));
 
         // promos conditionnelles (Decorator) : la fin de la ligne décrit la promo enveloppée
         enregistrer("SI_TOTAL", mots -> {
-            double minimum = Double.parseDouble(mots[0]);
+            double minimum = lireNombre(mots[0]);
             return new PromoConditionnelle(p -> p.totalBrut() >= minimum, creerReste(mots));
         });
         enregistrer("SI_CATEGORIE", mots -> {
-            Categorie categorie = Categorie.valueOf(mots[0].toUpperCase());
+            Categorie categorie = lireCategorie(mots[0]);
             return new PromoConditionnelle(p -> p.sousTotal(categorie) > 0, creerReste(mots));
         });
     }
 
+    /** Ajoute un type de règle au registre. */
     public void enregistrer(String type, Function<String[], RegleTarif> createur) {
         createurs.put(type.toUpperCase(), createur);
     }
 
+    /** Crée une règle à partir d'une ligne. Ex. : "FIXE 15" -> RemiseFixe(15). */
     public RegleTarif creer(String ligne) {
         String[] mots = ligne.trim().split("\\s+");
         Function<String[], RegleTarif> createur = createurs.get(mots[0].toUpperCase());
@@ -90,5 +92,37 @@ public class FabriqueRegles {
             throw new IllegalArgumentException("Promo conditionnelle sans promo");
         }
         return creer(String.join(" ", Arrays.copyOfRange(mots, 1, mots.length)));
+    }
+
+    // ---------- lecture d'un mot, avec un message d'erreur clair pour le commercial ----------
+
+    private static double lireNombre(String mot) {
+        double nombre;
+        try {
+            nombre = Double.parseDouble(mot);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("nombre attendu au lieu de " + mot, e);
+        }
+        if (!Double.isFinite(nombre)) { // parseDouble accepte "NaN" et "Infinity" : pas un prix
+            throw new IllegalArgumentException("nombre attendu au lieu de " + mot);
+        }
+        return nombre;
+    }
+
+    private static int lireEntier(String mot) {
+        try {
+            return Integer.parseInt(mot);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("nombre entier attendu au lieu de " + mot, e);
+        }
+    }
+
+    private static Categorie lireCategorie(String mot) {
+        try {
+            return Categorie.valueOf(mot.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("catégorie inconnue " + mot
+                    + ", choisir parmi " + Arrays.toString(Categorie.values()), e);
+        }
     }
 }

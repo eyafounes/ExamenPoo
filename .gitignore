@@ -1,4 +1,6 @@
 out/
+out-test/
+*.jar
 .idea/
 *.iml
 *.class

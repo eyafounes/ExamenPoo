@@ -1,5 +1,6 @@
 package tarification.domaine;
 
+/** Un produit du catalogue. Il ne change plus après sa création. */
 public class Produit {
 
     private final String code;
@@ -9,7 +10,7 @@ public class Produit {
 
     public Produit(String code, String nom, Categorie categorie, double prixUnitaire) {
         if (prixUnitaire < 0) {
-            throw new IllegalArgumentException("Le prix ne peut pas etre negatif : " + prixUnitaire);
+            throw new IllegalArgumentException("Le prix ne peut pas être négatif : " + prixUnitaire);
         }
         this.code = code;
         this.nom = nom;

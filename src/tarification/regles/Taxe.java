@@ -6,8 +6,8 @@ import tarification.domaine.Panier;
 /** Taxe de X % ajoutée au montant. Ex. : TVA 19 %. */
 public class Taxe implements RegleTarif {
 
-    private String nom;
-    private double taux;
+    private final String nom;
+    private final double taux;
 
     public Taxe(String nom, double taux) {
         if (taux < 0 || taux > 100) {

@@ -4,11 +4,15 @@ import tarification.domaine.Calcul;
 import tarification.domaine.Categorie;
 import tarification.domaine.Panier;
 
-/** Remise de X % calculée seulement sur les produits d'une catégorie. Ex. : -20 % sur les livres. */
+/**
+ * Remise de X % calculée seulement sur les produits d'une catégorie. Ex. : -20 % sur les livres.
+ * Le pourcentage est calculé sur le prix BRUT de la catégorie (celui du panier),
+ * alors que RemiseGlobale et RemiseQuantite partent du montant déjà remisé.
+ */
 public class RemiseCategorie implements RegleTarif {
 
-    private Categorie categorie;
-    private double taux;
+    private final Categorie categorie;
+    private final double taux;
 
     public RemiseCategorie(Categorie categorie, double taux) {
         if (taux < 0 || taux > 100) {

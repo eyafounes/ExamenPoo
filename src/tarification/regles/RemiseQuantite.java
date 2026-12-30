@@ -6,8 +6,8 @@ import tarification.domaine.Panier;
 /** Remise de X % si le panier contient au moins seuil articles. Ex. : -10 % dès 5 articles. */
 public class RemiseQuantite implements RegleTarif {
 
-    private int seuil;
-    private double taux;
+    private final int seuil;
+    private final double taux;
 
     public RemiseQuantite(int seuil, double taux) {
         if (seuil <= 0) {

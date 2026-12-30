@@ -6,7 +6,7 @@ import tarification.domaine.Panier;
 /** Remise de X % sur tout le panier. Ex. : -10 %. */
 public class RemiseGlobale implements RegleTarif {
 
-    private double taux; // ex. 10 pour 10 %
+    private final double taux; // ex. 10 pour 10 %
 
     public RemiseGlobale(double taux) {
         if (taux < 0 || taux > 100) {

@@ -5,18 +5,18 @@ Examen POO avancée & Design Patterns · 1re année Cycle Ingénieur · 2026/202
 
 ## Compiler, lancer, tester
 
-Prérequis : JDK 25. JUnit 5 pour les tests.
+Prérequis : JDK 22 ou plus récent (projet testé avec le JDK 22). JUnit 5 pour les tests.
 
 ### Avec IntelliJ IDEA
 
 1. File → Open → choisir le dossier du projet (celui qui contient `src`).
 2. Clic droit sur `src` → Mark Directory as → Sources Root.
 3. Clic droit sur `test` → Mark Directory as → Test Sources Root.
-4. File → Project Structure → Project : choisir le JDK 25.
+4. File → Project Structure → Project : choisir le JDK installé (22 ou plus récent).
 5. Compiler : Build → Build Project.
 6. Lancer : ouvrir `src/tarification/Main.java` → flèche verte → Run.
    Le Working directory doit être le dossier du projet, là où se trouve `promotions.txt`.
-7. Tester : ouvrir un fichier de test → `Alt + Entrée` sur `@Test` → Add 'JUnit5' to classpath, puis clic droit sur `test` → Run 'All Tests' → 18 tests verts.
+7. Tester : ouvrir un fichier de test → `Alt + Entrée` sur `@Test` → Add 'JUnit5' to classpath, puis clic droit sur `test` → Run 'All Tests' → 19 tests verts.
 
 ### En ligne de commande (Windows PowerShell)
 
@@ -37,71 +37,94 @@ Pour tester, télécharger une fois `junit-platform-console-standalone-1.11.4.ja
 
 ```powershell
 javac -encoding UTF-8 -d out-test -cp "out;junit-platform-console-standalone-1.11.4.jar" (Get-ChildItem -Recurse test -Filter *.java).FullName
-java -jar junit-platform-console-standalone-1.11.4.jar -cp "out;out-test" --scan-classpath
+java -jar junit-platform-console-standalone-1.11.4.jar execute -cp "out;out-test" --scan-classpath
 ```
 
 ## Fiches diagnostic
 
 ### Fiche 1 : Strategy (+ OCP)
 
-Ce qu'on a fait : une interface `RegleTarif` avec une seule méthode, `Calcul appliquer(Panier, Calcul)`, et une classe par règle : `RemiseGlobale`, `RemiseFixe`, `RemiseCategorie`, `RemiseQuantite`, `Taxe`. Le moteur appelle `appliquer(...)` sans savoir quelle règle il a en face.
+**Ce qu'on a fait :** on a créé une interface `RegleTarif` avec une seule méthode, `appliquer`. Chaque type de remise a sa propre classe : `RemiseGlobale`, `RemiseFixe`, `RemiseCategorie`, `RemiseQuantite`. La taxe aussi : `Taxe`.
 
-Pourquoi (principe ou pattern) : pattern Strategy, au service du principe OCP. Écrites naïvement, toutes les remises seraient dans un bloc `if / else if` qu'il faudrait rouvrir à chaque nouvelle promo, au risque de casser celles qui marchent déjà. Ici, une nouvelle promo est une nouvelle classe, sans toucher au moteur ni aux autres règles.
+**Pourquoi (principe ou pattern) :** pattern Strategy et principe OCP.
+- Problème détecté : avec toutes les remises dans un grand `if / else if`, il faut modifier ce code à chaque nouvelle promo, et on risque de casser les anciennes.
+- Solution : pour ajouter un type de remise, on ajoute une classe. On ne touche ni au moteur ni aux autres règles.
 
-Ce que ça coûte : 5 petites classes au lieu d'une méthode. Toutes les règles doivent tenir dans la même signature : une règle qui dépendrait de la date obligerait à modifier l'interface, donc toutes les règles.
+**Ce que ça coûte :** on a 5 petites classes au lieu d'une seule méthode. Toutes les règles reçoivent les mêmes informations (le panier et le calcul). Si une règle a besoin d'autre chose, comme la carte de fidélité du client, il faut changer l'interface ou le panier.
 
 ### Fiche 2 : Composite (+ LSP)
 
-Ce qu'on a fait : `SequenceRegles` applique toutes ses règles dans l'ordre (règles cumulables). `MeilleureOffre` essaie chaque offre sur le même calcul de départ et garde le montant le plus bas (règles non cumulables). Les deux implémentent `RegleTarif` et contiennent des `RegleTarif` : toute la politique du magasin devient une seule règle.
+**Ce qu'on a fait :** on a créé deux règles qui contiennent d'autres règles. `SequenceRegles` les applique toutes, l'une après l'autre. `MeilleureOffre` les essaie toutes et garde le prix le plus bas.
 
-Pourquoi (principe ou pattern) : pattern Composite, qui repose sur le principe LSP. Le sujet demande des règles combinables, comme « -20 % sur les livres et -10 % dès 5 articles », ou « -5 % ou -10 DT, la meilleure des deux ». Une règle seule et un groupe de règles se traitent de la même façon, et le moteur appelle simplement `politique.appliquer(...)`. `MeilleureOffre` peut repartir du même calcul pour chaque offre parce que `Calcul` est immuable.
+**Pourquoi (principe ou pattern) :** pattern Composite et principe LSP.
+- Problème détecté : le magasin veut combiner des promos, par exemple « -5 % ou -10 DT, la meilleure des deux ». Le moteur devrait alors traiter différemment une règle seule et un groupe de règles.
+- Solution : un groupe de règles est aussi une `RegleTarif`. Le moteur l'utilise comme une règle simple, sans voir la différence.
 
-Ce que ça coûte : un résultat faux peut venir de n'importe quel nœud de l'arbre, d'où la trace `EtapeCalcul` pour suivre le calcul. `MeilleureOffre` calcule toutes les offres pour n'en garder qu'une. L'immuabilité de `Calcul` oblige à copier la liste des étapes à chaque règle.
+**Ce que ça coûte :** si le prix est faux, il est plus difficile de trouver quelle règle a fait l'erreur. C'est pour cela qu'on garde chaque étape du calcul dans `EtapeCalcul`. De plus, `MeilleureOffre` calcule toutes les offres pour n'en garder qu'une.
 
 ### Fiche 3 : Decorator (+ OCP)
 
-Ce qu'on a fait : `PromoConditionnelle` implémente `RegleTarif` et enveloppe une autre règle (`promo`) avec une condition sur le panier (`Predicate<Panier>`). Si la condition est vraie, elle délègue à la règle enveloppée ; sinon, le prix ne change pas. Dans `promotions.txt` : `SI_TOTAL 1000 FIXE 100`.
+**Ce qu'on a fait :** `PromoConditionnelle` contient une autre règle et une condition. Si la condition est vraie, la règle est appliquée. Sinon, le prix ne change pas. Exemple : `SI_TOTAL 1000 FIXE 100` donne -100 DT si le panier vaut au moins 1000 DT.
 
-Pourquoi (principe ou pattern) : pattern Decorator, avec le principe OCP. Pour « -100 DT seulement si le panier vaut au moins 1000 DT », il aurait fallu ajouter un `if` dans chaque règle, ou créer une classe par combinaison (`RemiseFixeSiTotal`, `RemiseGlobaleSiTotal`…). Ici, n'importe quelle règle devient conditionnelle sans être modifiée.
+**Pourquoi (principe ou pattern) :** pattern Decorator et principe OCP.
+- Problème détecté : pour ajouter une condition, il faudrait un `if` dans chaque règle, ou une nouvelle classe pour chaque cas (`RemiseFixeSiTotal`, `RemiseGlobaleSiTotal`…).
+- Solution : on enveloppe la règle avec une condition. La règle d'origine n'est pas modifiée.
 
-Ce que ça coûte : une couche de plus pour comprendre ce que fait une règle. Quand la condition est fausse, rien n'apparaît sur le ticket : le client ne voit pas pourquoi il n'a pas eu la promo.
+**Ce que ça coûte :** il faut lire deux classes pour comprendre la promo. Si la condition est fausse, le ticket n'affiche rien : le client ne sait pas pourquoi il n'a pas eu la remise.
 
 ### Fiche 4 : Builder (+ SRP)
 
-Ce qu'on a fait : `PolitiqueTarifBuilder` avec `remise()`, `remises()`, `meilleureOffreParmi()`, `taxe()` et `construire()`. `construire()` range toujours les règles dans l'ordre remises → taxes, quel que soit l'ordre des appels, et refuse une politique vide.
+**Ce qu'on a fait :** `PolitiqueTarifBuilder` rassemble les remises et les taxes. Sa méthode `construire()` met toujours les remises d'abord et les taxes à la fin. Elle refuse une politique vide.
 
-Pourquoi (principe ou pattern) : pattern Builder, avec le principe SRP : la règle d'ordre est écrite à un seul endroit. L'ordre change le prix : remise puis TVA, (200 − 100) × 1,10 = 110 DT ; TVA puis remise, 200 × 1,10 − 100 = 120 DT, un prix faux. Dans `Main`, `.taxe("TVA", 19)` est appelée en premier exprès, et la TVA apparaît quand même en dernier sur le ticket.
+**Pourquoi (principe ou pattern) :** pattern Builder et principe SRP.
+- Problème détecté : l'ordre change le prix. Pour 200 DT, avec -100 DT et une TVA de 10 % :
+  - remise puis TVA : (200 − 100) × 1,10 = 110 DT (correct) ;
+  - TVA puis remise : 200 × 1,10 − 100 = 120 DT (faux).
+- Solution : l'ordre est décidé à un seul endroit, dans `construire()`. Même si on ajoute la TVA en premier, elle est appliquée en dernier.
 
-Ce que ça coûte : une classe de plus, à modifier si on ajoute une nouvelle catégorie de règle (des frais de livraison, par exemple). L'ordre est figé dans `construire()`.
+**Ce que ça coûte :** une classe de plus. L'ordre est fixe : pour ajouter des frais de livraison, par exemple, il faudrait modifier le Builder.
 
 ### Fiche 5 : Factory (+ OCP)
 
-Ce qu'on a fait : `FabriqueRegles` transforme une ligne de texte en règle (`"CATEGORIE LIVRE 20"` → `RemiseCategorie`). Elle s'appuie sur un registre `Map<String, Function<String[], RegleTarif>>`. `creerToutes()` lit tout le fichier `promotions.txt` en ignorant les lignes vides et les commentaires (`#`).
+**Ce qu'on a fait :** `FabriqueRegles` lit les lignes de `promotions.txt` et crée les règles. Exemple : `CATEGORIE LIVRE 20` crée une `RemiseCategorie` de 20 % sur les livres.
 
-Pourquoi (principe ou pattern) : pattern Factory (fabrique paramétrée avec un registre), avec le principe OCP. Les promos changent chaque semaine : elles ne sont plus écrites en dur dans le code, et le commercial les change dans `promotions.txt` sans recompiler. Un nouveau type de règle s'ajoute avec `enregistrer(...)`, sans modifier `creer()`.
+**Pourquoi (principe ou pattern) :** pattern Factory et principe OCP.
+- Problème détecté : les promos changent chaque semaine. Si elles sont écrites dans le code, il faut le modifier et recompiler à chaque fois.
+- Solution : on change seulement le fichier texte. Pour un nouveau type de règle, on l'ajoute avec `enregistrer(...)`, sans modifier la méthode `creer()`.
 
-Ce que ça coûte : les erreurs de saisie ne sont détectées qu'à l'exécution. Pour compenser, le message dit quelle ligne est fausse et pourquoi, et `Main` affiche ce message au lieu de planter. Le registre utilise des lambdas, plus abstraites qu'un `switch` pour un débutant.
+**Ce que ça coûte :** une faute dans le fichier est découverte seulement au lancement du programme. On affiche donc un message qui montre la ligne fausse et explique l'erreur. Le code utilise aussi des lambdas, plus difficiles à lire qu'un `switch`.
 
 ### Fiche 6 : SRP, une classe = une responsabilité
 
-Ce qu'on a fait : chaque classe a un seul métier : `MoteurTarification` calcule, `AffichageTicket` affiche, `FabriqueRegles` lit le texte, `PolitiqueTarifBuilder` ordonne, `Main` assemble. Chaque règle ne connaît que sa propre formule. Pour la version web, `ServeurWeb` ne fait que traduire une requête en `Panier` et le `Calcul` en JSON, et `MainWeb` assemble.
+**Ce qu'on a fait :** chaque classe a un seul travail :
+- `MoteurTarification` lance le calcul du prix ;
+- `AffichageTicket` met le ticket en forme ;
+- `FabriqueRegles` crée les règles à partir du texte ;
+- `PolitiqueTarifBuilder` met les règles dans l'ordre ;
+- `ServeurWeb` fait le lien entre la page web et le moteur.
 
-Pourquoi (principe ou pattern) : principe SRP. Une classe qui calculerait le prix et formaterait le ticket aurait deux raisons de changer : modifier l'affichage risquerait de casser le calcul. La preuve : la version web (`ServeurWeb` et le dossier `web/`) a été ajoutée sans modifier une seule ligne du moteur ni des règles.
+**Pourquoi (principe ou pattern) :** principe SRP.
+- Problème détecté : si une classe calcule le prix et affiche le ticket, changer l'affichage peut casser le calcul.
+- Solution : on sépare les deux. La preuve : on a ajouté la version web sans modifier le moteur ni les règles.
 
-Ce que ça coûte : une vingtaine de petites classes ; il faut naviguer entre plusieurs fichiers pour suivre un cas d'usage.
+**Ce que ça coûte :** on a beaucoup de petites classes. Il faut ouvrir plusieurs fichiers pour suivre un calcul complet.
 
-### Fiche 7 : DIP, le moteur dépend d'une abstraction
+### Fiche 7 : DIP, le moteur dépend d'une interface
 
-Ce qu'on a fait : `MoteurTarification` reçoit une `RegleTarif` par son constructeur (attribut `politique`) et ne connaît que cette interface. Les `new` de règles concrètes sont regroupés dans la partie assemblage : `Main`, `MainWeb`, `PolitiqueTarifBuilder` et `FabriqueRegles`. Le moteur, les règles, l'affichage et `ServeurWeb` ne font jamais `new` d'une règle concrète : `ServeurWeb` reçoit lui aussi le moteur par son constructeur.
+**Ce qu'on a fait :** `MoteurTarification` reçoit une `RegleTarif` dans son constructeur. Il ne crée jamais de règle lui-même. Les règles sont créées dans `Main`, `MainWeb`, `FabriqueRegles` et `PolitiqueTarifBuilder`.
 
-Pourquoi (principe ou pattern) : principe DIP. Le moteur (haut niveau) ne dépend pas des règles concrètes (les détails), mais d'une abstraction. On peut changer toutes les promos sans toucher au moteur, et le tester avec une fausse règle écrite en lambda.
+**Pourquoi (principe ou pattern) :** principe DIP.
+- Problème détecté : si le moteur fait `new RemiseGlobale(5)`, il faut le modifier à chaque changement de promo. On ne peut pas non plus le tester seul.
+- Solution : le moteur connaît seulement l'interface. On peut changer les promos sans le modifier, et le tester avec une fausse règle.
 
-Ce que ça coûte : un niveau d'indirection : pour savoir ce que fait le moteur en vrai, il faut lire `Main` (ou `MainWeb`).
+**Ce que ça coûte :** en lisant le moteur, on ne voit pas quelles promos sont appliquées. Il faut regarder `Main` ou `MainWeb`, et `promotions.txt`.
 
-### Fiche 8 : ISP, une interface minimale
+### Fiche 8 : ISP, une petite interface
 
-Ce qu'on a fait : `RegleTarif` n'a qu'une seule méthode et porte `@FunctionalInterface`. Le détail du calcul (libellés, étapes) est géré par `Calcul.avec(...)`, pas par la règle.
+**Ce qu'on a fait :** l'interface `RegleTarif` a une seule méthode : `appliquer`.
 
-Pourquoi (principe ou pattern) : principe ISP. Une interface avec `appliquer()`, `description()`, `priorite()` et `estActive()` obligerait chaque règle, et chaque fausse règle des tests, à implémenter des méthodes inutiles. Avec une seule méthode, une règle s'écrit en une ligne de lambda, ce qu'utilisent les tests.
+**Pourquoi (principe ou pattern) :** principe ISP.
+- Problème détecté : avec d'autres méthodes comme `description()` ou `priorite()`, chaque règle devrait les écrire, même si elle n'en a pas besoin.
+- Solution : on garde seulement la méthode utile à toutes les règles. Dans les tests, on peut écrire une fausse règle en une ligne.
 
-Ce que ça coûte : on ne peut pas demander à une règle de se décrire sans l'appliquer ; ajouter une méthode plus tard toucherait toutes les règles.
+**Ce que ça coûte :** on ne peut pas demander à une règle sa description sans l'appliquer. Si on ajoute une méthode obligatoire plus tard, il faudra modifier toutes les règles.

@@ -1,5 +1,6 @@
 package tarification.domaine;
 
+/** Une ligne du panier : un produit et sa quantité. */
 public class LignePanier {
 
     private final Produit produit;
@@ -7,7 +8,7 @@ public class LignePanier {
 
     public LignePanier(Produit produit, int quantite) {
         if (quantite <= 0) {
-            throw new IllegalArgumentException("La quantite doit etre superieure a 0 : " + quantite);
+            throw new IllegalArgumentException("La quantité doit être supérieure à 0 : " + quantite);
         }
         this.produit = produit;
         this.quantite = quantite;

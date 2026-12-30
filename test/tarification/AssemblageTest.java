@@ -65,6 +65,13 @@ class AssemblageTest {
     }
 
     @Test
+    void laFabriqueRefuseUneValeurInvalide() {
+        assertThrows(IllegalArgumentException.class, () -> new FabriqueRegles().creer("POURCENT abc"));
+        assertThrows(IllegalArgumentException.class, () -> new FabriqueRegles().creer("POURCENT NaN"));
+        assertThrows(IllegalArgumentException.class, () -> new FabriqueRegles().creer("CATEGORIE LIVRES 20"));
+    }
+
+    @Test
     void leMoteurPartDuTotalBrut() {
         double[] montantRecu = new double[1];
         MoteurTarification moteur = new MoteurTarification((p, c) -> {

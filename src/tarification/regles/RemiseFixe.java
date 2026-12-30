@@ -6,7 +6,7 @@ import tarification.domaine.Panier;
 /** Remise d'un montant fixe. Ex. : -10 DT. Le prix ne descend jamais sous 0. */
 public class RemiseFixe implements RegleTarif {
 
-    private double valeur; // ex. 10 pour -10 DT
+    private final double valeur; // ex. 10 pour -10 DT
 
     public RemiseFixe(double valeur) {
         if (valeur < 0) {

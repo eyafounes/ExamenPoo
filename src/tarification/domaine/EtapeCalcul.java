@@ -1,5 +1,9 @@
 package tarification.domaine;
 
+/**
+ * Une étape du calcul, affichée comme une ligne du ticket.
+ * Ex. : "Remise fixe 10.0 DT", variation -10, montant après 83.
+ */
 public class EtapeCalcul {
 
     private final String libelle;
